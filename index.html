@@ -3,276 +3,235 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Triangle Quest: Grade 3 Geometry</title>
+    <title>Math Quest: The Guardian's Challenge</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;600&display=swap');
+        
         body {
-            background-color: #f0f9ff;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #fdfcfb 0%, #e2d1c3 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
             overflow-x: hidden;
         }
-        .triangle-canvas {
-            filter: drop-shadow(0 4px 10px rgba(0,0,0,0.15));
-            transition: all 0.3s ease;
+
+        .game-card {
+            background: white;
+            border-radius: 2rem;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 500px;
+            padding: 2rem;
+            text-align: center;
+            position: relative;
+            border: 8px solid #f3f4f6;
         }
-        .heart-icon {
-            display: inline-block;
-            transition: transform 0.3s ease;
+
+        .btn-answer {
+            transition: all 0.2s;
+            border-bottom: 4px solid rgba(0,0,0,0.1);
         }
-        .heart-lost {
-            filter: grayscale(1);
-            opacity: 0.3;
-            transform: scale(0.8);
+
+        .btn-answer:hover {
+            background-color: #f0f9ff;
+            border-color: #7dd3fc;
+            transform: translateY(-2px);
+        }
+
+        .btn-answer:active {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+
+        .floating {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .progress-bar {
+            height: 14px;
+            background: #f3f4f6;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 1rem 0;
+            border: 2px solid #e5e7eb;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ade80, #22c55e);
+            width: 0%;
+            transition: width 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #feedback-modal {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.98);
+            z-index: 10;
+            border-radius: 1.5rem;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
         }
     </style>
 </head>
-<body class="flex flex-col items-center min-h-screen p-4">
+<body>
 
-    <!-- Header Section -->
-    <header class="text-center mb-6 mt-4">
-        <h1 class="text-4xl font-bold text-blue-600 mb-2">Triangle Quest! 📐</h1>
-        <p class="text-gray-600 font-medium text-lg italic">Watch out! Only 2 mistakes allowed!</p>
-    </header>
-
-    <!-- Game Container -->
-    <main class="w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row">
-        
-        <!-- Sidebar: Reference Guide -->
-        <aside class="w-full md:w-1/3 p-6 bg-blue-50 border-r border-blue-100">
-            <h2 class="font-bold text-blue-800 mb-4 text-xl">Triangle Guide</h2>
-            
-            <div class="space-y-4 text-sm">
-                <div class="p-3 bg-white rounded-xl shadow-sm border-l-4 border-green-400">
-                    <p class="font-bold text-green-700">Equilateral</p>
-                    <p>3 equal sides. Perfectly balanced!</p>
-                </div>
-                <div class="p-3 bg-white rounded-xl shadow-sm border-l-4 border-yellow-400">
-                    <p class="font-bold text-yellow-700">Isosceles</p>
-                    <p>2 equal sides. Tall and skinny!</p>
-                </div>
-                <div class="p-3 bg-white rounded-xl shadow-sm border-l-4 border-red-400">
-                    <p class="font-bold text-red-700">Scalene</p>
-                    <p>0 equal sides. Wacky and tilted!</p>
-                </div>
-                <hr class="border-blue-100">
-                <div class="p-3 bg-white rounded-xl shadow-sm border-l-4 border-purple-400">
-                    <p class="font-bold text-purple-700">Right Triangle</p>
-                    <p>Has a "Square Corner" (90°).</p>
-                </div>
-            </div>
-
-            <div class="mt-8 text-center space-y-4">
-                <div class="text-3xl font-bold text-blue-600" id="scoreDisplay">Score: 0</div>
-                <div id="livesContainer" class="flex justify-center gap-2 text-2xl">
-                    <span class="heart-icon">❤️</span>
-                    <span class="heart-icon">❤️</span>
-                </div>
-                <div class="text-sm text-gray-500" id="levelDisplay">Accuracy is key!</div>
-            </div>
-        </aside>
-
-        <!-- Main Game Area -->
-        <section class="flex-1 p-6 flex flex-col items-center justify-between">
-            <div id="messageBox" class="w-full text-center p-4 rounded-xl mb-4 font-bold text-lg h-16 flex items-center justify-center bg-blue-100 text-blue-800">
-                Which triangle is this?
-            </div>
-
-            <!-- Canvas Container -->
-            <div class="relative w-full aspect-square max-w-[400px] flex items-center justify-center bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
-                <canvas id="gameCanvas" width="400" height="400" class="triangle-canvas"></canvas>
-            </div>
-
-            <!-- Interaction Area -->
-            <div class="w-full mt-6">
-                <div id="buttonGrid" class="grid grid-cols-2 gap-3">
-                    <!-- Buttons injected by JS -->
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <!-- Feedback Overlay -->
-    <div id="feedbackModal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50 p-4">
-        <div class="bg-white p-8 rounded-3xl shadow-2xl text-center max-w-sm w-full">
-            <div id="feedbackEmoji" class="text-6xl mb-4">🌟</div>
-            <h2 id="feedbackTitle" class="text-2xl font-bold mb-2">Great Job!</h2>
-            <p id="feedbackText" class="text-gray-600 mb-6 italic"></p>
-            <button id="modalBtn" onclick="nextRound()" class="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl transition shadow-lg">
-                Next Triangle!
-            </button>
-        </div>
+<div class="game-card">
+    <div class="flex justify-between items-center mb-2">
+        <span id="level-tag" class="bg-indigo-500 text-white px-4 py-1 rounded-full text-xs font-bold tracking-widest uppercase">Multi & Div Focus</span>
+        <span id="score-tag" class="text-blue-600 font-bold font-mono">Score: 0</span>
     </div>
 
-    <script>
-        const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
-        const scoreDisplay = document.getElementById('scoreDisplay');
-        const messageBox = document.getElementById('messageBox');
-        const buttonGrid = document.getElementById('buttonGrid');
-        const feedbackModal = document.getElementById('feedbackModal');
-        const feedbackTitle = document.getElementById('feedbackTitle');
-        const feedbackText = document.getElementById('feedbackText');
-        const feedbackEmoji = document.getElementById('feedbackEmoji');
-        const livesIcons = document.querySelectorAll('.heart-icon');
+    <div class="progress-bar">
+        <div id="progress-fill" class="progress-fill"></div>
+    </div>
+    <div class="text-xs text-gray-500 font-semibold mb-6" id="progress-text">Quest 1 of 20</div>
 
-        let score = 0;
-        let mistakes = 0;
-        const maxMistakes = 2;
-        let currentTriangle = null;
+    <div id="game-content">
+        <div id="icon-display" class="text-5xl mb-4 floating">⚔️</div>
+        <h2 id="question-text" class="text-3xl font-bold text-gray-800 mb-2 leading-tight">...</h2>
+        <div class="bg-blue-50 rounded-xl p-3 mb-6">
+            <p id="hint-text" class="text-sm text-blue-600 font-medium italic">...</p>
+        </div>
 
-        const TRIANGLE_TYPES = [
-            { id: 'equilateral', label: 'Equilateral', description: 'all sides are exactly the same!' },
-            { id: 'isosceles', label: 'Isosceles', description: 'it has two long sides that match!' },
-            { id: 'scalene', label: 'Scalene', description: 'it is leaning and no sides match!' },
-            { id: 'right', label: 'Right Triangle', description: 'it has a perfect square corner!' }
-        ];
+        <div id="options-grid" class="grid grid-cols-2 gap-4"></div>
+    </div>
 
-        function nextRound() {
-            if (mistakes >= maxMistakes) {
-                resetGame();
-                return;
-            }
-            feedbackModal.classList.add('hidden');
-            messageBox.textContent = "Look closely at the sides and corners!";
-            messageBox.className = "w-full text-center p-4 rounded-xl mb-4 font-bold text-lg h-16 flex items-center justify-center bg-blue-100 text-blue-800";
-            
-            const typeIndex = Math.floor(Math.random() * TRIANGLE_TYPES.length);
-            currentTriangle = TRIANGLE_TYPES[typeIndex];
-            
-            drawTriangle(currentTriangle.id);
-            setupButtons();
+    <div id="feedback-modal">
+        <div id="feedback-icon" class="text-7xl mb-4">✨</div>
+        <h3 id="feedback-title" class="text-2xl font-bold mb-1">...</h3>
+        <p id="feedback-msg" class="text-gray-600 mb-8 max-w-[80%]">...</p>
+        <button onclick="nextQuestion()" class="bg-blue-600 text-white px-10 py-4 rounded-2xl font-bold hover:bg-blue-700 shadow-lg transform transition active:scale-95">CONTINUE ➜</button>
+    </div>
+
+    <div id="victory-screen" class="hidden py-8">
+        <div class="text-8xl mb-6">👑</div>
+        <h2 class="text-4xl font-bold text-gray-800 mb-4">Math Hero!</h2>
+        <p class="text-gray-600 mb-8 text-lg">You mastered the Multiplication and Division challenges. Your adventure is a success!</p>
+        <button onclick="location.reload()" class="bg-green-500 text-white px-10 py-4 rounded-2xl font-bold hover:bg-green-600 shadow-xl">PLAY AGAIN</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        // Level 1: Multiplication + Add/Sub
+        { q: "(2 × 5) + 6", a: 16, options: [10, 16, 15, 12], hint: "Step 1: 2 groups of 5 is 10. Now add 6!", icon: "🍎" },
+        { q: "(3 × 2) + 10", a: 16, options: [16, 12, 15, 20], hint: "Step 1: 3 x 2 = 6. Now add 10!", icon: "🍊" },
+        { q: "(5 × 4) - 5", a: 15, options: [20, 15, 10, 25], hint: "Step 1: 5 x 4 is 20. Now take away 5.", icon: "🍇" },
+        { q: "(10 × 2) + 7", a: 27, options: [20, 27, 22, 17], hint: "Step 1: 10 x 2 is 20. Now add 7!", icon: "🍓" },
+        { q: "(4 × 3) - 2", a: 10, options: [12, 10, 14, 8], hint: "Step 1: 4 x 3 = 12. Now subtract 2.", icon: "🍒" },
+
+        // Level 2: Division + Add/Sub
+        { q: "(10 ÷ 2) + 8", a: 13, options: [5, 13, 10, 15], hint: "Step 1: Half of 10 is 5. Now add 8.", icon: "💧" },
+        { q: "(20 ÷ 5) + 6", a: 10, options: [4, 10, 12, 8], hint: "Step 1: 20 divided by 5 is 4. Now add 6.", icon: "🌊" },
+        { q: "(12 ÷ 3) + 10", a: 14, options: [4, 14, 16, 12], hint: "Step 1: 12 shared by 3 is 4. Now add 10.", icon: "❄️" },
+        { q: "(15 ÷ 5) + 7", a: 10, options: [3, 10, 12, 8], hint: "Step 1: 15 shared by 5 is 3. Now 3 + 7.", icon: "🌬️" },
+        { q: "(30 ÷ 10) + 5", a: 8, options: [3, 8, 13, 10], hint: "Step 1: 30 divided by 10 is 3. Now add 5.", icon: "🌫️" },
+
+        // Level 3: Multiplication + Division Mix
+        { q: "(2 × 6) ÷ 4", a: 3, options: [12, 6, 3, 4], hint: "Step 1: 2 x 6 = 12. Now divide 12 by 4.", icon: "🔥" },
+        { q: "(5 × 2) ÷ 5", a: 2, options: [10, 2, 5, 4], hint: "Step 1: 5 x 2 = 10. Now divide 10 by 5.", icon: "⚡" },
+        { q: "(10 × 3) ÷ 10", a: 3, options: [30, 3, 10, 13], hint: "Step 1: 10 x 3 = 30. Now divide 30 by 10.", icon: "🌟" },
+        { q: "(4 × 2) ÷ 2", a: 4, options: [8, 4, 2, 6], hint: "Step 1: 4 x 2 = 8. Now divide 8 by 2.", icon: "🔭" },
+        { q: "(3 × 4) ÷ 2", a: 6, options: [12, 6, 3, 8], hint: "Step 1: 3 x 4 = 12. Now half of 12.", icon: "🏆" },
+
+        // Level 4: Brackets & Logic Challenges
+        { q: "10 + (10 ÷ 2)", a: 15, options: [15, 20, 10, 25], hint: "Step 1: Do the brackets! 10 ÷ 2 = 5. Now 10 + 5.", icon: "💎" },
+        { q: "20 - (3 × 5)", a: 5, options: [15, 5, 10, 25], hint: "Step 1: 3 x 5 = 15. Now 20 - 15.", icon: "👑" },
+        { q: "5 + (4 × 2)", a: 13, options: [13, 18, 10, 15], hint: "Step 1: 4 x 2 = 8. Now 5 + 8.", icon: "⚔️" },
+        { q: "(12 ÷ 3) × 2", a: 8, options: [4, 8, 12, 6], hint: "Step 1: 12 shared by 3 is 4. Now multiply 4 by 2.", icon: "🎒" },
+        { q: "(5 + 5) ÷ 2", a: 5, options: [10, 5, 2, 15], hint: "Step 1: Do the brackets! 5 + 5 = 10. Now half of 10.", icon: "🛡️" }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+
+    function initGame() {
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = questions[currentIdx];
+        document.getElementById('question-text').innerText = q.q + " = ?";
+        document.getElementById('hint-text').innerText = q.hint;
+        document.getElementById('icon-display').innerText = q.icon;
+        document.getElementById('progress-text').innerText = `Quest ${currentIdx + 1} of 20`;
+        document.getElementById('progress-fill').style.width = `${((currentIdx) / 20) * 100}%`;
+        
+        const grid = document.getElementById('options-grid');
+        grid.innerHTML = '';
+        
+        const shuffled = [...q.options].sort(() => Math.random() - 0.5);
+        
+        shuffled.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = "btn-answer bg-white border-2 border-gray-100 text-blue-900 font-bold py-5 rounded-2xl text-2xl shadow-sm";
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(opt);
+            grid.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected) {
+        const correct = questions[currentIdx].a;
+        const modal = document.getElementById('feedback-modal');
+        const icon = document.getElementById('feedback-icon');
+        const title = document.getElementById('feedback-title');
+        const msg = document.getElementById('feedback-msg');
+
+        if (selected === correct) {
+            score += 10;
+            document.getElementById('score-tag').innerText = "Score: " + score;
+            icon.innerText = "⭐";
+            title.innerText = "Great Job!";
+            title.className = "text-3xl font-bold text-green-500 mb-1";
+            msg.innerText = "You mastered the multiplication and division steps!";
+        } else {
+            icon.innerText = "🧩";
+            title.innerText = "Keep Trying!";
+            title.className = "text-3xl font-bold text-orange-400 mb-1";
+            msg.innerText = `Think about Step 1: ${questions[currentIdx].hint.split('.')[0].replace('Step 1: ', '')}. The final answer was ${correct}.`;
         }
+        
+        modal.style.display = 'flex';
+    }
 
-        function drawTriangle(type) {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            const cx = 200, cy = 200;
-            let p1, p2, p3;
-
-            ctx.beginPath();
-            ctx.lineWidth = 10;
-            ctx.lineJoin = 'round';
-            ctx.strokeStyle = '#2563eb';
-            ctx.fillStyle = '#eff6ff';
-
-            if (type === 'equilateral') {
-                const size = 180;
-                const h = size * Math.sqrt(3) / 2;
-                p1 = { x: cx, y: cy - h/2 };
-                p2 = { x: cx - size/2, y: cy + h/2 };
-                p3 = { x: cx + size/2, y: cy + h/2 };
-            } else if (type === 'isosceles') {
-                // Make it very distinct: tall and narrow
-                p1 = { x: cx, y: cy - 140 };
-                p2 = { x: cx - 45, y: cy + 120 };
-                p3 = { x: cx + 45, y: cy + 120 };
-            } else if (type === 'scalene') {
-                // Make it very wacky/skewed
-                p1 = { x: cx - 120, y: cy - 30 };
-                p2 = { x: cx - 80, y: cy + 130 };
-                p3 = { x: cx + 140, y: cy + 60 };
-            } else if (type === 'right') {
-                p1 = { x: cx - 80, y: cy - 100 };
-                p2 = { x: cx - 80, y: cy + 100 };
-                p3 = { x: cx + 120, y: cy + 100 };
-                
-                // Draw Square Corner
-                ctx.save();
-                ctx.strokeStyle = '#94a3b8';
-                ctx.lineWidth = 4;
-                ctx.strokeRect(p2.x, p2.y - 30, 30, 30);
-                ctx.restore();
-            }
-
-            ctx.moveTo(p1.x, p1.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.lineTo(p3.x, p3.y);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
-            // Draw Tick Marks
-            if (type === 'equilateral') {
-                drawTick(p1, p2, 1); drawTick(p2, p3, 1); drawTick(p3, p1, 1);
-            } else if (type === 'isosceles') {
-                drawTick(p1, p2, 2); drawTick(p1, p3, 2);
-            }
+    function nextQuestion() {
+        document.getElementById('feedback-modal').style.display = 'none';
+        currentIdx++;
+        
+        if (currentIdx < questions.length) {
+            showQuestion();
+        } else {
+            showVictory();
         }
+    }
 
-        function drawTick(pt1, pt2, count) {
-            const mx = (pt1.x + pt2.x) / 2, my = (pt1.y + pt2.y) / 2;
-            const ang = Math.atan2(pt2.y - pt1.y, pt2.x - pt1.x) + Math.PI/2;
-            ctx.save();
-            ctx.strokeStyle = '#dc2626';
-            ctx.lineWidth = 4;
-            ctx.translate(mx, my);
-            ctx.rotate(ang);
-            for(let i=0; i<count; i++) {
-                const off = (i - (count-1)/2) * 10;
-                ctx.beginPath(); ctx.moveTo(off, -12); ctx.lineTo(off, 12); ctx.stroke();
-            }
-            ctx.restore();
-        }
+    function showVictory() {
+        document.getElementById('game-content').classList.add('hidden');
+        document.getElementById('progress-fill').style.width = '100%';
+        document.getElementById('victory-screen').classList.remove('hidden');
+        document.getElementById('level-tag').classList.add('hidden');
+        document.getElementById('progress-text').innerText = "Adventure Complete!";
+    }
 
-        function setupButtons() {
-            buttonGrid.innerHTML = '';
-            TRIANGLE_TYPES.forEach(t => {
-                const btn = document.createElement('button');
-                btn.textContent = t.label;
-                btn.className = "py-4 bg-white border-2 border-slate-200 hover:border-blue-500 rounded-2xl font-bold transition-all transform active:scale-95";
-                btn.onclick = () => checkAnswer(t.id);
-                buttonGrid.appendChild(btn);
-            });
-        }
+    window.onload = initGame;
+</script>
 
-        function checkAnswer(id) {
-            if (id === currentTriangle.id) {
-                score += 10;
-                scoreDisplay.textContent = `Score: ${score}`;
-                showFeedback(true);
-            } else {
-                mistakes++;
-                updateHearts();
-                if (mistakes >= maxMistakes) {
-                    showGameOver();
-                } else {
-                    messageBox.textContent = "Oops! Look at the sides again.";
-                    messageBox.className = "w-full text-center p-4 rounded-xl mb-4 font-bold text-lg h-16 flex items-center justify-center bg-red-100 text-red-800 animate-bounce";
-                }
-            }
-        }
-
-        function updateHearts() {
-            livesIcons.forEach((icon, index) => {
-                if (index < mistakes) icon.classList.add('heart-lost');
-                else icon.classList.remove('heart-lost');
-            });
-        }
-
-        function showFeedback(correct) {
-            feedbackEmoji.textContent = '🌟';
-            feedbackTitle.textContent = 'Correct!';
-            feedbackText.textContent = `That's a ${currentTriangle.label} triangle because ${currentTriangle.description}`;
-            document.getElementById('modalBtn').textContent = "Next Triangle!";
-            feedbackModal.classList.remove('hidden');
-        }
-
-        function showGameOver() {
-            feedbackEmoji.textContent = '❌';
-            feedbackTitle.textContent = 'Game Over!';
-            feedbackText.textContent = `You made ${maxMistakes} mistakes. Your final score was ${score}. Try again to become a master!`;
-            document.getElementById('modalBtn').textContent = "Restart Game";
-            feedbackModal.classList.remove('hidden');
-        }
-
-        function resetGame() {
-            score = 0;
-            mistakes = 0;
-            scoreDisplay.textContent = `Score: 0`;
-            updateHearts();
-            nextRound();
-        }
-
-        window.onload = nextRound;
-    </script>
 </body>
 </html>
